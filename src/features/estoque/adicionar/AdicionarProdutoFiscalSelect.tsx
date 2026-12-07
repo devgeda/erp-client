@@ -2,10 +2,19 @@
 import { type Control, Controller, type Path } from 'react-hook-form';
 
 // Custom components.
-import type { ProdutoFormInput } from '@/app/pages/AdicionarProduto.tsx';
+import type { ProdutoFormInput } from '@/features/estoque/adicionar/produto.types.ts';
+import { InfoLabel } from '@/features/estoque/adicionar/InfoLabel.tsx';
 
 // shadcn/ui.
-import { Select } from '@/shared/components/ui/select.tsx';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/components/ui/select.tsx';
 
 import { listarProdutoFiscal } from '@/features/estoque/produto.service.tsx';
 import type { ProdutoFiscalDTO } from '@/features/estoque/produto.types.tsx';
@@ -65,36 +74,51 @@ export const AdicionarProdutoFiscalSelect = ({
   }, {});
 
   return (
-    <Controller
-      name={nome}
-      control={control}
-      render={({ field, fieldState }) => (
-        <Select
-          disabled={carregandoFiscal || disabled}
-          value={(field.value as string) ?? ''}
-        >
-          <option value={''} disabled hidden>
-            {carregandoFiscal ? 'Carregando...' : `Selecione ${label}`}
-          </option>
-          {fiscal.find((value) => value.grupo)
-            ? Object.entries(fiscalAgrupado).map(
-                ([nomeDoGrupo, itensDoGrupo]) => (
-                  <optgroup key={nomeDoGrupo} label={nomeDoGrupo}>
-                    {itensDoGrupo.map((f) => (
-                      <option key={f.codigo} value={f.codigo}>
-                        {`${f.codigo} - ${f.descricao}`}
-                      </option>
-                    ))}
-                  </optgroup>
-                )
-              )
-            : fiscal.map((f) => (
-                <option key={f.codigo} value={f.codigo}>
-                  {`${f.codigo} - ${f.descricao}`}
-                </option>
-              ))}
-        </Select>
-      )}
-    />
+    <div className={'flex flex-col gap-1'}>
+      <InfoLabel
+        label={label}
+        description={infoLabelText}
+        addon={infoLabelAddon}
+      />
+      <Controller
+        name={nome}
+        control={control}
+        render={({ field, fieldState }) => (
+          <Select
+            disabled={carregandoFiscal || disabled}
+            value={(field.value as string) ?? ''}
+            onValueChange={field.onChange}
+          >
+            <SelectTrigger aria-invalid={Boolean(fieldState.error)}>
+              <SelectValue
+                placeholder={
+                  carregandoFiscal ? 'Carregando...' : `Selecione ${label}`
+                }
+              />
+            </SelectTrigger>
+            <SelectContent>
+              {fiscal.find((value) => value.grupo)
+                ? Object.entries(fiscalAgrupado).map(
+                    ([nomeDoGrupo, itensDoGrupo]) => (
+                      <SelectGroup key={nomeDoGrupo}>
+                        <SelectLabel>{nomeDoGrupo}</SelectLabel>
+                        {itensDoGrupo.map((f) => (
+                          <SelectItem key={f.codigo} value={f.codigo}>
+                            {`${f.codigo} - ${f.descricao}`}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    )
+                  )
+                : fiscal.map((f) => (
+                    <SelectItem key={f.codigo} value={f.codigo}>
+                      {`${f.codigo} - ${f.descricao}`}
+                    </SelectItem>
+                  ))}
+            </SelectContent>
+          </Select>
+        )}
+      />
+    </div>
   );
 };

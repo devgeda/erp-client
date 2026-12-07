@@ -1,5 +1,6 @@
 import type {
   ProdutoFiscalDTO,
+  ProdutoRecenteResponseDTO,
   ProdutoRequestDTO,
   ProdutoResponseDTO,
 } from '@/features/estoque/produto.types.tsx';
@@ -13,6 +14,15 @@ export async function criarProduto(data: ProdutoRequestDTO) {
 
 export async function getProdutos() {
   const response = await api.get<ProdutoResponseDTO[]>('/produtos');
+
+  return response.data;
+}
+
+export async function getProdutosRecentes(limite = 10) {
+  const response = await api.get<ProdutoRecenteResponseDTO[]>(
+    '/produtos/recentes',
+    { params: { limite } }
+  );
 
   return response.data;
 }

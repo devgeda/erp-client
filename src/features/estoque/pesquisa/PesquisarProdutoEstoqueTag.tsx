@@ -1,4 +1,4 @@
-import { type JSXElement, Tag } from '@fluentui/react-components';
+import { Badge } from '@/shared/components/ui/badge.tsx';
 
 type PesquisarProdutoEstoqueTagProps = {
   label: string;
@@ -6,6 +6,6 @@ type PesquisarProdutoEstoqueTagProps = {
 
 export const PesquisarProdutoEstoqueTag = ({
   label,
-}: PesquisarProdutoEstoqueTagProps): JSXElement => {
-  return <Tag>{label}</Tag>;
+}: PesquisarProdutoEstoqueTagProps) => {
+  return <Badge variant={'secondary'}>{label}</Badge>;
 };

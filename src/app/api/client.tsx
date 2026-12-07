@@ -1,11 +1,9 @@
 import axios from 'axios';
 
 interface ErrorResponseDTO {
-  timestamp: string;
-  status: number;
-  error: string;
-  message: string;
-  path: string;
+  message?: string;
+  detail?: string;
+  title?: string;
 }
 
 export interface AppError {
@@ -35,7 +33,10 @@ api.interceptors.response.use(
   (error: ErrorResponseDTO) => {
     if (axios.isAxiosError(error)) {
       const status = error.response?.status;
-      const message = error.response?.data.message;
+      const message =
+        error.response?.data.message ||
+        error.response?.data.detail ||
+        error.response?.data.title;
 
       if (status === 401 || status === 403) {
         localStorage.removeItem('token');

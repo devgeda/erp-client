@@ -49,6 +49,15 @@ export interface ProdutoResponseDTO {
   ivaSt: string;
 }
 
+export interface ProdutoRecenteResponseDTO {
+  id: string;
+  nome: string;
+  codigo: string;
+  codigoAdicional?: string;
+  ativo: boolean;
+  dataCriacao: string;
+}
+
 export type ProdutoBaseDTO = {
   id: string;
   nome: string;

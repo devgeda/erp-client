@@ -23,10 +23,18 @@ import {
 // lucid-react.
 import { ChevronRight } from 'lucide-react';
 
+import { Link, useLocation } from 'react-router-dom';
+import { useState } from 'react';
 import { useAppLayout } from '@/shared/hooks/useAppLayout';
 
 export function LayoutSidebar() {
   const { ...menu } = useAppLayout();
+  const { pathname } = useLocation();
+  const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({});
+
+  const isActive = (url: string) =>
+    pathname === url || (url !== '/' && pathname.startsWith(`${url}/`));
+
   return (
     <Sidebar collapsible={'icon'}>
       <SidebarHeader />
@@ -37,45 +45,66 @@ export function LayoutSidebar() {
             <SidebarGroupContent>
               <SidebarMenu>
                 {section.items?.map((item) => (
-                  <Collapsible
-                    key={item.title}
-                    asChild
-                    defaultOpen={item.isActive}
-                    className={'group/collapsible'}
-                  >
-                    <SidebarMenuItem key={item.title}>
-                      <CollapsibleTrigger asChild>
-                        <SidebarMenuButton
-                          isActive={item.isActive}
-                          tooltip={item.title}
-                        >
-                          {item.icon && <item.icon />}
-                          <span>Produtos</span>
-                          <ChevronRight
-                            className={
-                              'ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90'
-                            }
-                          />
-                        </SidebarMenuButton>
-                      </CollapsibleTrigger>
-                      <CollapsibleContent>
-                        <SidebarMenuSub>
-                          {item.subItems?.map((subItem) => (
-                            <SidebarMenuSubItem key={subItem.title}>
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={subItem.isActive}
-                              >
-                                <a href={subItem.url}>
-                                  <span>{subItem.title}</span>
-                                </a>
-                              </SidebarMenuSubButton>
-                            </SidebarMenuSubItem>
-                          ))}
-                        </SidebarMenuSub>
-                      </CollapsibleContent>
-                    </SidebarMenuItem>
-                  </Collapsible>
+                  <SidebarMenuItem key={item.title}>
+                    {item.subItems?.length ? (
+                      <Collapsible
+                        asChild
+                        open={openMenus[item.url] ?? isActive(item.url)}
+                        onOpenChange={(open) =>
+                          setOpenMenus((current) => ({
+                            ...current,
+                            [item.url]: open,
+                          }))
+                        }
+                        className={'group/collapsible'}
+                      >
+                        <div>
+                          <CollapsibleTrigger asChild>
+                            <SidebarMenuButton
+                              isActive={isActive(item.url)}
+                              tooltip={item.title}
+                            >
+                              <item.icon />
+                              <span>{item.title}</span>
+                              <ChevronRight
+                                aria-hidden={'true'}
+                                className={
+                                  'ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90'
+                                }
+                              />
+                            </SidebarMenuButton>
+                          </CollapsibleTrigger>
+                          <CollapsibleContent>
+                            <SidebarMenuSub>
+                              {item.subItems.map((subItem) => (
+                                <SidebarMenuSubItem key={subItem.title}>
+                                  <SidebarMenuSubButton
+                                    asChild
+                                    isActive={isActive(subItem.url)}
+                                  >
+                                    <Link to={subItem.url}>
+                                      <span>{subItem.title}</span>
+                                    </Link>
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                              ))}
+                            </SidebarMenuSub>
+                          </CollapsibleContent>
+                        </div>
+                      </Collapsible>
+                    ) : (
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isActive(item.url)}
+                        tooltip={item.title}
+                      >
+                        <Link to={item.url}>
+                          <item.icon />
+                          <span>{item.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    )}
+                  </SidebarMenuItem>
                 ))}
               </SidebarMenu>
             </SidebarGroupContent>

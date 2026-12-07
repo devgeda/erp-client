@@ -1,4 +1,5 @@
 import type { DataTableFeatures } from '@/features/estoque/pesquisa/tabela/data-table-features.ts';
+import { Link } from 'react-router-dom';
 
 // tanstack-query.
 import { createColumnHelper } from '@tanstack/react-table';
@@ -215,21 +216,41 @@ export const columns = columnHelper.columns([
   }),
   columnHelper.display({
     id: 'actions',
-    cell: () => {
+    cell: ({ row }) => {
       return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant={'ghost'} className={'h-8 w-8 p-0'}>
-              <span className={'sr-only'}>Abir Menu</span>
+            <Button
+              type={'button'}
+              variant={'ghost'}
+              className={'h-8 w-8 p-0'}
+              aria-label={`Ações para ${row.original.nome}`}
+            >
+              <span className={'sr-only'}>Abrir ações do produto</span>
               <MoreHorizontal className={'h-4 w-4'} />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align={'end'} className={'flex-col w-auto'}>
             <DropdownMenuLabel>Ações</DropdownMenuLabel>
-            <DropdownMenuItem>Visualizar Produto</DropdownMenuItem>
-            <DropdownMenuItem>Editar Produto</DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to={`/produtos/${row.original.id}`}>Visualizar produto</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to={`/produtos/${row.original.id}/editar`}>Editar produto</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to={`/produtos/${row.original.id}/historico`}>
+                Histórico do produto
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Copiar Código</DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => {
+                void navigator.clipboard?.writeText(row.original.codigo);
+              }}
+            >
+              Copiar código
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       );

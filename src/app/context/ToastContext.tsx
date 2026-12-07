@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
-import type { ToastIntent } from '@fluentui/react-components';
+
+export type ToastIntent = 'success' | 'error' | 'warning' | 'info';
 
 export type ToastOptions = {
   intent: ToastIntent;

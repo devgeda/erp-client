@@ -10,12 +10,15 @@ import { QueryProvider } from '@/app/providers/QueryClientProvider.tsx';
 
 // shadcn/ui.
 import { TooltipProvider } from '@/shared/components/ui/tooltip.tsx';
+import { ToastContextProvider } from '@/app/providers/ToastContextProvider.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryProvider>
       <TooltipProvider>
-        <App />
+        <ToastContextProvider>
+          <App />
+        </ToastContextProvider>
       </TooltipProvider>
     </QueryProvider>
   </StrictMode>

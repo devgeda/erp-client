@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { DataTable } from '@/features/estoque/pesquisa/tabela/data-table.tsx';
 import { columns } from '@/features/estoque/pesquisa/tabela/columns.tsx';
-import { usePesquisarProduto } from '@/shared/hooks/usePesquisarProduto.ts';
+import { usePesquisarProduto } from '@/features/estoque/pesquisa/usePesquisarProduto.ts';
 
 export const PesquisarProduto = () => {
   const [open, setOpen] = useState(false);

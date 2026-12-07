@@ -1,173 +1,173 @@
-import {
-  Button,
-  DrawerBody,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerHeaderTitle,
-  Field,
-  type JSXElement,
-  Text,
-} from '@fluentui/react-components';
-import { Dismiss24Regular } from '@fluentui/react-icons';
+import type { ReactNode } from 'react';
 import type { ProdutoResponseDTO } from '@/features/estoque/produto.types.tsx';
 import {
   formatCurrencyBRL,
   formatPercent,
 } from '@/shared/utils/formatters.tsx';
-import { sharedStyles } from '@/shared/styles/sharedStyles.ts';
 import type { EstoqueResponseDTO } from '@/features/estoque/pesquisa/estoque.types.tsx';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@/shared/components/ui/card.tsx';
+import { Badge } from '@/shared/components/ui/badge.tsx';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/shared/components/ui/table.tsx';
 
 type PesquisarProdutoVisualizarProps = {
   produto: ProdutoResponseDTO;
-  estoques: EstoqueResponseDTO[];
+  estoques: (EstoqueResponseDTO & { localizacaoCodigo: string })[];
   categoria: string;
-  onClose: () => void;
 };
+
+const DetailField = ({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) => (
+  <div className={'grid min-w-0 gap-1'}>
+    <dt className={'text-xs font-medium uppercase text-muted-foreground'}>
+      {label}
+    </dt>
+    <dd className={'break-words'}>{children || '—'}</dd>
+  </div>
+);
 
 export const PesquisarProdutoVisualizar = ({
   produto,
   estoques,
   categoria,
-  onClose,
-}: PesquisarProdutoVisualizarProps): JSXElement => {
-  const styles = sharedStyles();
-
+}: PesquisarProdutoVisualizarProps) => {
   return (
-    <>
-      <DrawerHeader className={styles.cardTitle}>
-        <Button
-          appearance={'subtle'}
-          icon={<Dismiss24Regular />}
-          onClick={onClose}
-        />
-        <DrawerHeaderTitle className={styles.cardTitle}>
-          Visualizar Informações de {produto.nome}
-        </DrawerHeaderTitle>
-      </DrawerHeader>
+    <div className={'flex flex-col gap-4'}>
+      <Card className={'p-4'}>
+        <CardHeader className={'flex flex-row items-center justify-between p-0'}>
+          <CardTitle>Informações gerais</CardTitle>
+          <Badge variant={produto.ativo ? 'secondary' : 'outline'}>
+            {produto.ativo ? 'Ativo' : 'Inativo'}
+          </Badge>
+        </CardHeader>
+        <CardContent className={'p-0'}>
+          <dl className={'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'}>
+            <DetailField label={'Produto'}>{produto.nome}</DetailField>
+            <DetailField label={'Código'}>{produto.codigo}</DetailField>
+            <DetailField label={'Código adicional'}>
+              {produto.codigoAdicional}
+            </DetailField>
+            <DetailField label={'Categoria'}>{categoria}</DetailField>
+          </dl>
+        </CardContent>
+      </Card>
 
-      <DrawerBody>
-        <div className={styles.root}>
-          <div className={styles.card}>
-            <div className={styles.cardHeader}>
-              <Text size={500} weight={'semibold'} className={styles.cardTitle}>
-                Informações Gerais
-              </Text>
-              <Field id={'ativo'} label={'PRODUTO ATIVO:'}>
-                <Text>{produto.ativo ? 'SIM' : 'NÃO'}</Text>
-              </Field>
-            </div>
-            <div className={styles.grid6}>
-              <Field id={'nome'} label={'NOME DO PRODUTO:'}>
-                <Text>{produto.nome}</Text>
-              </Field>
-              <Field id={'codigo'} label={'CÓDIGO DO PRODUTO:'}>
-                <Text>{produto.codigo}</Text>
-              </Field>
-              <Field id={'codigoAdicional'} label={'CÓDIGO ADICIONAL:'}>
-                <Text>{produto.codigoAdicional}</Text>
-              </Field>
-              <Field id={'categoria'} label={'CATEGORIA DO PRODUTO:'}>
-                <Text>{categoria}</Text>
-              </Field>
-            </div>
+      <Card className={'p-4'}>
+        <CardHeader className={'p-0'}>
+          <CardTitle>Estoque por localização</CardTitle>
+        </CardHeader>
+        <CardContent className={'p-0'}>
+          <div className={'overflow-hidden rounded-md border'}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope={'col'}>Localização</TableHead>
+                  <TableHead scope={'col'}>Quantidade</TableHead>
+                  <TableHead scope={'col'}>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {estoques.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={3}
+                      className={'h-20 text-center text-muted-foreground'}
+                    >
+                      Nenhum estoque cadastrado para este produto.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  estoques.map((estoque) => (
+                    <TableRow key={estoque.id}>
+                      <TableCell>{estoque.localizacaoCodigo}</TableCell>
+                      <TableCell>{estoque.quantidade}</TableCell>
+                      <TableCell>{estoque.ativo ? 'Ativo' : 'Inativo'}</TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
           </div>
+        </CardContent>
+      </Card>
 
-          <div className={styles.card}>
-            <Text size={500} weight={'semibold'} className={styles.cardTitle}>
-              Localização
-            </Text>
-            <div className={styles.card}>
-              {estoques?.length === 0 ? (
-                <Text>Nenhum produto em estoque.</Text>
-              ) : (
-                <div className={styles.list}>
-                  <Text>Localização:</Text>
-                  <Text>Quantidade:</Text>
-                  <Text>Ativo:</Text>
-                </div>
-              )}
-            </div>
+      <Card className={'p-4'}>
+        <CardHeader className={'p-0'}>
+          <CardTitle>Precificação</CardTitle>
+        </CardHeader>
+        <CardContent className={'p-0'}>
+          <dl className={'grid grid-cols-1 gap-4 sm:grid-cols-2'}>
+            <DetailField label={'Valor'}>
+              {formatCurrencyBRL(produto.valor)}
+            </DetailField>
+            <DetailField label={'Valor promocional'}>
+              {formatCurrencyBRL(produto.valorPromocional)}
+            </DetailField>
+          </dl>
+        </CardContent>
+      </Card>
+
+      <Card className={'p-4'}>
+        <CardHeader className={'p-0'}>
+          <CardTitle>Informações fiscais</CardTitle>
+        </CardHeader>
+        <CardContent className={'grid gap-6 p-0'}>
+          <dl className={'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
+            <DetailField label={'Origem do produto'}>
+              {produto.origemDoProduto}
+            </DetailField>
+            <DetailField label={'NCM'}>{produto.ncm}</DetailField>
+            <DetailField label={'CEST'}>{produto.cest}</DetailField>
+            <DetailField label={'CFOP interno'}>{produto.cfopInterno}</DetailField>
+            <DetailField label={'CFOP interestadual'}>
+              {produto.cfopInterestadual}
+            </DetailField>
+            <DetailField label={'CST ICMS'}>{produto.cstIcms}</DetailField>
+            <DetailField label={'CSOSN'}>{produto.csosn}</DetailField>
+            <DetailField label={'CST PIS'}>{produto.cstPis}</DetailField>
+            <DetailField label={'CST COFINS'}>{produto.cstCofins}</DetailField>
+          </dl>
+          <div className={'grid gap-2'}>
+            <h3 className={'text-sm font-medium'}>Alíquotas</h3>
+            <dl className={'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
+              <DetailField label={'ICMS'}>
+                {`${formatPercent(produto.aliquotaIcms)}%`}
+              </DetailField>
+              <DetailField label={'PIS'}>
+                {`${formatPercent(produto.aliquotaPis)}%`}
+              </DetailField>
+              <DetailField label={'COFINS'}>
+                {`${formatPercent(produto.aliquotaCofins)}%`}
+              </DetailField>
+              <DetailField label={'IPI'}>
+                {`${formatPercent(produto.aliquotaIpi)}%`}
+              </DetailField>
+              <DetailField label={'FCP'}>
+                {`${formatPercent(produto.aliquotaFcp)}%`}
+              </DetailField>
+              <DetailField label={'IVA-ST'}>
+                {`${formatPercent(produto.ivaSt)}%`}
+              </DetailField>
+            </dl>
           </div>
-
-          <div className={styles.card}>
-            <Text size={500} weight={'semibold'} className={styles.cardTitle}>
-              Precificação
-            </Text>
-
-            <div className={styles.grid2}>
-              <Field id={'valor'} label={'VALOR:'}>
-                <Text>{formatCurrencyBRL(produto.valor)}</Text>
-              </Field>
-              <Field id={'valorPromocional'} label={'VALOR PROMOCIONAL:'}>
-                <Text>{formatCurrencyBRL(produto.valorPromocional)}</Text>
-              </Field>
-            </div>
-          </div>
-          <div className={styles.card}>
-            <Text size={500} weight={'semibold'} className={styles.cardTitle}>
-              Informações Fiscais
-            </Text>
-            <div className={styles.grid3}>
-              <Field id={'origemDoProduto'} label={'ORIGEM DO PRODUTO:'}>
-                <Text>{produto.origemDoProduto}</Text>
-              </Field>
-              <Field id={'ncm'} label={'NCM:'}>
-                <Text>{produto.ncm}</Text>
-              </Field>
-              <Field id={'cest'} label={'CEST:'}>
-                <Text>{produto.cest}</Text>
-              </Field>
-            </div>
-
-            <div className={styles.grid6}>
-              <Field id={'cfopInterno'} label={'CFOP INTERNO:'}>
-                <Text>{produto.cfopInterno}</Text>
-              </Field>
-              <Field id={'cfopInterestadual'} label={'CFOP INTERESTADUAL:'}>
-                <Text>{produto.cfopInterestadual}</Text>
-              </Field>
-              <Field id={'cstIcms'} label={'CST ICMS:'}>
-                <Text>{produto.cstIcms}</Text>
-              </Field>
-              <Field id={'csosn'} label={'CSOSN:'}>
-                <Text>{produto.csosn}</Text>
-              </Field>
-              <Field id={'cstPis'} label={'CST PIS:'}>
-                <Text>{produto.cstPis}</Text>
-              </Field>
-              <Field id={'cstCofins'} label={'CST COFINS:'}>
-                <Text>{produto.cstCofins}</Text>
-              </Field>
-            </div>
-
-            <Text size={300} weight={'medium'} style={{ marginTop: '8px' }}>
-              Alíquotas
-            </Text>
-
-            <div className={styles.grid3}>
-              <Field id={'aliquotaIcms'} label={'ICMS:'}>
-                <Text>{`${formatPercent(produto.aliquotaIcms)} %`}</Text>
-              </Field>
-              <Field id={'aliquotaPis'} label={'PIS:'}>
-                <Text>{`${formatPercent(produto.aliquotaPis)} %`}</Text>
-              </Field>
-              <Field id={'aliquotaCofins'} label={'COFINS:'}>
-                <Text>{`${formatPercent(produto.aliquotaCofins)} %`}</Text>
-              </Field>
-              <Field id={'aliquotaIpi'} label={'IPI:'}>
-                <Text>{`${formatPercent(produto.aliquotaIpi)} %`}</Text>
-              </Field>
-              <Field id={'aliquotaFcp'} label={'FCP:'}>
-                <Text>{`${formatPercent(produto.aliquotaFcp)} %`}</Text>
-              </Field>
-              <Field id={'ivaSt'} label={'IVA-ST:'}>
-                <Text>{`${formatPercent(produto.ivaSt)} %`}</Text>
-              </Field>
-            </div>
-          </div>
-        </div>
-      </DrawerBody>
-      <DrawerFooter></DrawerFooter>
-    </>
+        </CardContent>
+      </Card>
+    </div>
   );
 };

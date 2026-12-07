@@ -1,56 +1,40 @@
-import {
-  Button,
-  Card,
-  Field,
-  Input,
-  Link,
-  makeStyles,
-} from '@fluentui/react-components';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import {
   criarUsuario,
   type signupFormData,
   signupFormSchema,
 } from '@/features/autenticacao/auth.service.tsx';
-import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigate } from 'react-router-dom';
-
-const useStyles = makeStyles({
-  root: {
-    display: 'flex',
-    minHeight: '100vh', // Ocupa 100% da altura da tela
-    width: '100%', // Ocupa a largura total
-    alignItems: 'center', // Alinha na vertical (correto no lugar de 'align')
-    justifyContent: 'center', // Alinha na horizontal
-    boxSizing: 'border-box',
-    padding: '6px',
-  },
-  flexCol: {
-    display: 'flex-col',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: '24px',
-  },
-  link: {
-    display: 'flex',
-    gap: '6px',
-  },
-});
+import { Link, useNavigate } from 'react-router-dom';
+import { Button } from '@/shared/components/ui/button.tsx';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/shared/components/ui/card.tsx';
+import { Input } from '@/shared/components/ui/input.tsx';
+import { Label } from '@/shared/components/ui/label.tsx';
 
 export const SignupPage = () => {
-  const styles = useStyles();
   const navigate = useNavigate();
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
     handleSubmit,
     register,
-    formState: { errors },
-  } = useForm<z.infer<typeof signupFormSchema>>({
+    formState: { errors, isSubmitting },
+  } = useForm<signupFormData>({
     resolver: zodResolver(signupFormSchema),
+    mode: 'onChange',
   });
 
   async function onSubmit(data: signupFormData) {
+    setSubmitError(null);
+
     try {
       const payload = {
         nome: data.nome,
@@ -61,87 +45,130 @@ export const SignupPage = () => {
       await criarUsuario(payload);
 
       navigate('/log-in');
-    } catch (e) {
-      console.log(e);
+    } catch (error) {
+      setSubmitError(
+        typeof error === 'object' &&
+          error !== null &&
+          'message' in error &&
+          typeof error.message === 'string'
+          ? error.message
+          : 'Não foi possível criar a conta. Tente novamente.'
+      );
     }
   }
 
   return (
-    <div className={styles.root}>
-      <Card className={'w-full max-w-sm'}>
-        <header>
-          <h1>Cadastrar conta business.name</h1>
-          <h3>Preencha os dados para criar sua conta business.name.</h3>
-        </header>
-        <form id={'form-sign-up'} onSubmit={handleSubmit(onSubmit)} noValidate>
-          <div className={styles.flexCol}>
-            <Field
-              label={'Nome'}
-              validationState={errors.nome ? 'error' : 'none'}
-              validationMessage={errors.nome?.message}
-              required
-            >
-              <Input
-                {...register('nome')}
-                id={'nome'}
-                type={'text'}
-                placeholder={'Digite seu nome'}
-                autoComplete={'off'}
-              />
-            </Field>
-            <Field
-              label={'Email'}
-              validationState={errors.email ? 'error' : 'none'}
-              validationMessage={errors.email?.message}
-              required
-            >
-              <Input
-                {...register('email')}
-                id={'email'}
-                type={'email'}
-                placeholder={'email@exemplo.com'}
-                autoComplete={'off'}
-              />
-            </Field>
-            <Field
-              label={'Senha'}
-              validationState={errors.senha ? 'error' : 'none'}
-              validationMessage={errors.senha?.message}
-              required
-            >
-              <Input
-                {...register('senha')}
-                id={'senha'}
-                type={'password'}
-                placeholder={'Digite uma senha'}
-                autoComplete={'off'}
-              />
-            </Field>
-            <Field
-              label={'Confirmar Senha'}
-              validationState={errors.confirmarSenha ? 'error' : 'none'}
-              validationMessage={errors.confirmarSenha?.message}
-              required
-            >
-              <Input
-                {...register('confirmarSenha')}
-                id={'confirmarSenha'}
-                type={'password'}
-                placeholder={'Repita a senha'}
-                autoComplete={'off'}
-              />
-            </Field>
-          </div>
-          <Field>
-            <Button type={'submit'} appearance={'primary'}>
-              Cadastar-se
+    <div className={'flex min-h-screen w-full items-center justify-center p-1.5'}>
+      <Card className={'w-full max-w-md'}>
+        <CardHeader>
+          <CardTitle>Cadastrar conta business.name</CardTitle>
+          <CardDescription>
+            Preencha os dados para criar sua conta business.name.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form
+            id={'form-sign-up'}
+            onSubmit={handleSubmit(onSubmit)}
+            noValidate
+            className={'grid gap-6'}
+          >
+            <div className={'grid gap-4'}>
+              <div className={'grid gap-2'}>
+                <Label htmlFor={'nome'}>Nome</Label>
+                <Input
+                  {...register('nome')}
+                  id={'nome'}
+                  type={'text'}
+                  placeholder={'Digite seu nome'}
+                  autoComplete={'name'}
+                  aria-invalid={Boolean(errors.nome)}
+                  aria-describedby={errors.nome ? 'nome-error' : undefined}
+                  required
+                />
+                {errors.nome?.message && (
+                  <p id={'nome-error'} role={'alert'} className={'text-sm text-destructive'}>
+                    {errors.nome.message}
+                  </p>
+                )}
+              </div>
+              <div className={'grid gap-2'}>
+                <Label htmlFor={'email'}>Email</Label>
+                <Input
+                  {...register('email')}
+                  id={'email'}
+                  type={'email'}
+                  placeholder={'email@exemplo.com'}
+                  autoComplete={'email'}
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? 'email-error' : undefined}
+                  required
+                />
+                {errors.email?.message && (
+                  <p id={'email-error'} role={'alert'} className={'text-sm text-destructive'}>
+                    {errors.email.message}
+                  </p>
+                )}
+              </div>
+              <div className={'grid gap-2'}>
+                <Label htmlFor={'senha'}>Senha</Label>
+                <Input
+                  {...register('senha')}
+                  id={'senha'}
+                  type={'password'}
+                  placeholder={'Digite uma senha'}
+                  autoComplete={'new-password'}
+                  aria-invalid={Boolean(errors.senha)}
+                  aria-describedby={errors.senha ? 'senha-error' : undefined}
+                  required
+                />
+                {errors.senha?.message && (
+                  <p id={'senha-error'} role={'alert'} className={'text-sm text-destructive'}>
+                    {errors.senha.message}
+                  </p>
+                )}
+              </div>
+              <div className={'grid gap-2'}>
+                <Label htmlFor={'confirmarSenha'}>Confirmar senha</Label>
+                <Input
+                  {...register('confirmarSenha')}
+                  id={'confirmarSenha'}
+                  type={'password'}
+                  placeholder={'Repita a senha'}
+                  autoComplete={'new-password'}
+                  aria-invalid={Boolean(errors.confirmarSenha)}
+                  aria-describedby={
+                    errors.confirmarSenha ? 'confirmarSenha-error' : undefined
+                  }
+                  required
+                />
+                {errors.confirmarSenha?.message && (
+                  <p
+                    id={'confirmarSenha-error'}
+                    role={'alert'}
+                    className={'text-sm text-destructive'}
+                  >
+                    {errors.confirmarSenha.message}
+                  </p>
+                )}
+              </div>
+            </div>
+            {submitError && (
+              <p role={'alert'} className={'text-sm text-destructive'}>
+                {submitError}
+              </p>
+            )}
+            <Button type={'submit'} disabled={isSubmitting}>
+              {isSubmitting ? 'Cadastrando...' : 'Cadastrar-se'}
             </Button>
-          </Field>
-          <div className={styles.link}>
-            Já tem uma conta?
-            <Link href={'/log-in'}>Entrar</Link>
-          </div>
-        </form>
+          </form>
+        </CardContent>
+        <CardFooter className={'justify-center gap-1 text-sm'}>
+          Já tem uma conta?
+          <Button asChild variant={'link'} className={'h-auto p-0'}>
+            <Link to={'/log-in'}>Entrar</Link>
+          </Button>
+        </CardFooter>
       </Card>
     </div>
   );

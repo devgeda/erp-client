@@ -1,4 +1,4 @@
-import { type LucideIcon, Package } from 'lucide-react';
+import { type LucideIcon, MapPin, Package } from 'lucide-react';
 
 export const useAppLayout = () => {
   type menuProperties = {
@@ -8,8 +8,7 @@ export const useAppLayout = () => {
         title: string;
         url: string;
         icon: LucideIcon;
-        isActive: boolean;
-        subItems?: { title: string; url: string; isActive: boolean }[];
+        subItems?: { title: string; url: string }[];
       }[];
     }[];
   };
@@ -24,19 +23,25 @@ export const useAppLayout = () => {
             title: 'Produtos',
             url: '/produtos',
             icon: Package,
-            isActive: true,
             subItems: [
               {
                 title: 'Adicionar Produto',
                 url: '/produtos/adicionar',
-                isActive: true,
               },
               {
                 title: 'Procurar Produtos',
                 url: '/produtos/pesquisar',
-                isActive: true,
+              },
+              {
+                title: 'Adicionados recentemente',
+                url: '/produtos/recentes',
               },
             ],
+          },
+          {
+            title: 'Localizações',
+            url: '/localizacoes',
+            icon: MapPin,
           },
         ],
       },

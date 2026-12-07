@@ -1,15 +1,10 @@
 // react-hook-form.
 import { Controller } from 'react-hook-form';
-
-// zod.
-import { z } from 'zod';
-
-// Produto service.
-import { produtoFormSchema } from '@/features/estoque/produto.schemas.tsx';
+import { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 // Formatters.
 import {
-  formatDate,
   formatFiscalField,
   formatInputCurrencyBRL,
 } from '@/shared/utils/formatters.tsx';
@@ -18,82 +13,133 @@ import {
 import { FISCAL_INFO } from '@/shared/constants/fiscalInfo.ts';
 
 // Custom hooks.
-import { useAdicionarProduto } from '@/shared/hooks/useAdicionarProduto.ts';
+import { useAdicionarProduto } from '@/features/estoque/adicionar/useAdicionarProduto.ts';
+import type { ProdutoCategoriaNavigationState } from '@/features/estoque/adicionar/produto.types.ts';
 
 // Custom components.
-import { EstoqueDialog } from '@/features/estoque/EstoqueDialog.tsx';
-import { AdicionarProdutoCategoriaDialog } from '@/features/estoque/adicionar/AdicionarProdutoCategoriaDialog.tsx';
 import { AdicionarProdutoFiscalSelect } from '@/features/estoque/adicionar/AdicionarProdutoFiscalSelect.tsx';
 import { AdicionarProdutoAliquotaField } from '@/features/estoque/adicionar/AdicionarProdutoAliquotaField.tsx';
 
 // shadcn/ui.
-import {
-  Card,
-  CardAction,
-  CardHeader,
-  CardTitle,
-} from '@/shared/components/ui/card.tsx';
+import { Card, CardHeader, CardTitle } from '@/shared/components/ui/card.tsx';
 import { Switch } from '@/shared/components/ui/switch.tsx';
 import { Input } from '@/shared/components/ui/input.tsx';
 import { Button } from '@/shared/components/ui/button.tsx';
-import { Select } from '@/shared/components/ui/select.tsx';
 import { Label } from '@/shared/components/ui/label.tsx';
 
 // Lucide-icons
-import { Plus, RotateCcw, SaveCheck, X } from 'lucide-react';
-
-export type ProdutoFormInput = z.input<typeof produtoFormSchema>;
-export type ProdutoFormOutput = z.output<typeof produtoFormSchema>;
+import { ArrowRight, SaveCheck, Tags, X } from 'lucide-react';
 
 export const AdicionarProduto = () => {
-  // const styles = sharedStyles();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const categoriaNavigation =
+    location.state as ProdutoCategoriaNavigationState | null;
+  const categoriaNome = categoriaNavigation?.categoriaNome ?? '';
 
   const {
-    produtoCriadoId,
-    categorias,
-    carregandoCategorias,
-    isCategoriaDialogOpen,
-    setIsCategoriaDialogOpen,
-    estoques,
-    isEstoqueDialogOpen,
-    setIsEstoqueDialogOpen,
-    localizacaoMap,
-    form: { register, control, reset },
-    onSubmit,
-    atualizarCategorias,
-    atualizarEstoques,
+    form: {
+      control,
+      getValues,
+      reset,
+      setValue,
+      handleSubmit,
+      formState: { errors, isSubmitting },
+    },
+    salvarProduto,
   } = useAdicionarProduto();
 
+  useEffect(() => {
+    if (!categoriaNavigation) return;
+
+    if (categoriaNavigation.productData) {
+      reset(categoriaNavigation.productData);
+    }
+    if (categoriaNavigation.categoriaId) {
+      setValue('categoriaId', categoriaNavigation.categoriaId, {
+        shouldValidate: true,
+      });
+    }
+  }, [categoriaNavigation, location.key, reset, setValue]);
+
+  const mensagensValidacao = Object.values(errors)
+    .map((error) => error?.message)
+    .filter((message): message is string => typeof message === 'string');
+
+  const onSubmit = handleSubmit(async (data) => {
+    const produtoId = await salvarProduto(data);
+    if (produtoId) {
+      navigate(`/produtos/adicionar/${produtoId}/localizacoes`);
+    }
+  });
+
   return (
-    <form id={'form-adicionar-produto'} onSubmit={onSubmit} noValidate>
-      {/* INFORMAÇÕES */}
+    <form
+      id={'form-adicionar-produto'}
+      onSubmit={onSubmit}
+      noValidate
+      className={'flex flex-col gap-4'}
+    >
+      {mensagensValidacao.length > 0 && (
+        <div
+          role={'alert'}
+          className={'rounded-md border border-destructive p-3 text-sm'}
+        >
+          <p>Revise os campos do produto antes de continuar:</p>
+          <ul className={'list-disc pl-5'}>
+            {mensagensValidacao.map((message, index) => (
+              <li key={`${message}-${index}`}>{message}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <Card className={'p-4'}>
-        <CardHeader>
+        <CardHeader
+          className={'flex flex-row items-center justify-between p-0'}
+        >
           <CardTitle>Informações Gerais</CardTitle>
-          <CardAction>
-            <Switch
-              disabled={!!produtoCriadoId}
-              {...register('ativo')}
-              defaultChecked
+          <div
+            className={'flex flex-row items-center justify-between p-0 gap-2'}
+          >
+            <Label htmlFor={'produto-ativo'}>Produto Ativo</Label>
+            <Controller
+              name={'ativo'}
+              control={control}
+              defaultValue={true}
+              render={({ field }) => (
+                <Switch
+                  id={'produto-ativo'}
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  disabled={isSubmitting}
+                />
+              )}
             />
-          </CardAction>
+          </div>
         </CardHeader>
 
-        <div className={'grid grid-cols-[repeat(3, 1fr)] gap-4 items-start'}>
+        <div
+          className={
+            'grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3'
+          }
+        >
           <Controller
             name={'nome'}
             control={control}
             defaultValue={''}
             render={({ field }) => (
-              <Input
-                {...field}
-                disabled={!!produtoCriadoId}
-                value={field.value || ''}
-                onChange={(e) => {
-                  field.onChange(e.target.value.toUpperCase());
-                }}
-                required
-              />
+              <div className={'flex flex-col gap-2'}>
+                <Label htmlFor={'nome'}>Nome (Descrição):</Label>
+                <Input
+                  {...field}
+                  id={'nome'}
+                  value={field.value || ''}
+                  onChange={(e) => {
+                    field.onChange(e.target.value.toUpperCase());
+                  }}
+                  required
+                />
+              </div>
             )}
           />
 
@@ -102,104 +148,94 @@ export const AdicionarProduto = () => {
             control={control}
             defaultValue={''}
             render={({ field }) => (
-              <Input
-                {...field}
-                disabled={!!produtoCriadoId}
-                value={field.value || ''}
-                onChange={(e) => {
-                  field.onChange(e.target.value.toUpperCase());
-                }}
-                required
-              />
+              <div className={'flex flex-col gap-2'}>
+                <Label htmlFor={'codigo'}>Código:</Label>
+                <Input
+                  {...field}
+                  id={'codigo'}
+                  value={field.value || ''}
+                  onChange={(e) => {
+                    field.onChange(e.target.value.toUpperCase());
+                  }}
+                  required
+                />
+              </div>
             )}
           />
-
           <Controller
             name={'codigoAdicional'}
             control={control}
             defaultValue={''}
             render={({ field }) => (
-              <Input
-                {...field}
-                disabled={!!produtoCriadoId}
-                value={field.value || ''}
-                onChange={(e) => {
-                  field.onChange(e.target.value.toUpperCase());
-                }}
-              />
+              <div className={'flex flex-col gap-2'}>
+                <Label htmlFor={'codigoAdicional'}>Código adicional:</Label>
+                <Input
+                  {...field}
+                  id={'codigoAdicional'}
+                  value={field.value || ''}
+                  onChange={(e) => {
+                    field.onChange(e.target.value.toUpperCase());
+                  }}
+                />
+              </div>
             )}
           />
         </div>
       </Card>
 
-      {/* CATEGORIA */}
-      <Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Categoria</CardTitle>
-          </CardHeader>
-          <div className={'flex items-center gap-2'}>
-            <Button
-              disabled={!!produtoCriadoId}
-              aria-label={'Adicionar Categoria'}
-              onClick={() => {
-                setIsCategoriaDialogOpen(true);
-                atualizarCategorias();
-              }}
-            >
-              <Plus />
-              Adicionar Categoria
-            </Button>
-            <Button
-              disabled={!!produtoCriadoId}
-              aria-label={'Recarregar Categorias'}
-              onClick={() => atualizarCategorias}
-            >
-              <RotateCcw />
-            </Button>
-          </div>
-        </Card>
+      <Card className={'p-4'}>
+        <CardHeader
+          className={'flex flex-row items-center justify-between p-0'}
+        >
+          <CardTitle>Categoria</CardTitle>
+        </CardHeader>
 
-        <div className={'grid grid-cols-[repeat(3, 1fr)] gap-4 items-start'}>
-          <Controller
-            name={'categoriaId'}
-            control={control}
-            defaultValue={''}
-            render={({ field }) => (
-              <Select
-                disabled={carregandoCategorias || !!produtoCriadoId}
-                value={field.value || ''}
+        <Controller
+          name={'categoriaId'}
+          control={control}
+          render={({ field, fieldState }) => (
+            <div className={'flex flex-col items-start gap-3'}>
+              <p className={'text-sm text-muted-foreground'}>
+                {field.value
+                  ? categoriaNome || 'Categoria selecionada'
+                  : 'Nenhuma categoria selecionada.'}
+              </p>
+              <Button
+                type={'button'}
+                variant={'secondary'}
+                disabled={isSubmitting}
+                aria-invalid={Boolean(fieldState.error)}
+                onClick={() =>
+                  navigate('/categorias', {
+                    state: {
+                      productData: getValues(),
+                      categoriaId: field.value || undefined,
+                      categoriaNome: categoriaNome || undefined,
+                    } satisfies ProdutoCategoriaNavigationState,
+                  })
+                }
               >
-                <option value={''}>
-                  {carregandoCategorias
-                    ? 'Carregando...'
-                    : 'Selecione uma categoria'}
-                </option>
-                {categorias.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome}
-                  </option>
-                ))}
-              </Select>
-            )}
-          ></Controller>
-        </div>
-        <AdicionarProdutoCategoriaDialog
-          isOpen={isCategoriaDialogOpen}
-          onClose={() => {
-            setIsCategoriaDialogOpen(false);
-            atualizarEstoques();
-          }}
+                <Tags />
+                {field.value ? 'Alterar categoria' : 'Selecionar categoria'}
+                <ArrowRight />
+              </Button>
+              {fieldState.error && (
+                <p role={'alert'} className={'text-sm text-destructive'}>
+                  Selecione uma categoria para continuar.
+                </p>
+              )}
+            </div>
+          )}
         />
       </Card>
 
       {/* PRECIFICAÇÃO */}
-      <Card>
-        <CardHeader>
+      <Card className={'p-4'}>
+        <CardHeader className={'p-0'}>
           <CardTitle>Precificação</CardTitle>
         </CardHeader>
 
-        <div className={'grid grid-cols-[1fr 1fr] gap-4 items-start'}>
+        <div className={'grid grid-cols-1 items-start gap-4 sm:grid-cols-2'}>
           <Controller
             name={'valor'}
             control={control}
@@ -207,7 +243,7 @@ export const AdicionarProduto = () => {
             render={({ field }) => (
               <Input
                 {...field}
-                disabled={!!produtoCriadoId}
+                disabled={isSubmitting}
                 placeholder={'R$ 0,00'}
                 value={field.value.toString() || ''}
                 onChange={(e) => {
@@ -224,7 +260,7 @@ export const AdicionarProduto = () => {
             render={({ field }) => (
               <Input
                 {...field}
-                disabled={!!produtoCriadoId}
+                disabled={isSubmitting}
                 placeholder={'R$ 0,00'}
                 value={field.value.toString() || ''}
                 onChange={(e) => {
@@ -237,13 +273,17 @@ export const AdicionarProduto = () => {
         </div>
       </Card>
 
-      <Card>
-        <CardHeader>
+      <Card className={'p-4'}>
+        <CardHeader className={'p-0'}>
           <CardTitle>Informações Fiscais</CardTitle>
         </CardHeader>
-        <div className={'grid grid-cols-[repeat(3, 1fr)] gap-4 items-start'}>
+        <div
+          className={
+            'grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3'
+          }
+        >
           <AdicionarProdutoFiscalSelect
-            disabled={!!produtoCriadoId}
+            disabled={isSubmitting}
             endPointPath={'/produtos/origem-do-produto'}
             label={'Origem do Produto'}
             infoLabelText={FISCAL_INFO.ORIGEM_DO_PRODUTO}
@@ -268,7 +308,7 @@ export const AdicionarProduto = () => {
             render={({ field }) => (
               <Input
                 {...field}
-                disabled={!!produtoCriadoId}
+                disabled={isSubmitting}
                 placeholder={'0000.00.00'}
                 value={field.value || ''}
                 onChange={(e) => {
@@ -285,7 +325,7 @@ export const AdicionarProduto = () => {
             render={({ field }) => (
               <Input
                 {...field}
-                disabled={!!produtoCriadoId}
+                disabled={isSubmitting}
                 value={field.value || ''}
                 placeholder={'00.000.00'}
                 onChange={(e) => {
@@ -298,7 +338,7 @@ export const AdicionarProduto = () => {
         </div>
         <div
           className={
-            'grid grid-cols-[repeat(3, minmax(0, 1fr))] gap-4 items-start'
+            'grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3'
           }
         >
           <AdicionarProdutoFiscalSelect
@@ -307,7 +347,7 @@ export const AdicionarProduto = () => {
             endPointPath={'/produtos/cfop-interno'}
             label={'CFOP Interno'}
             control={control}
-            disabled={!!produtoCriadoId}
+            disabled={isSubmitting}
           />
           <AdicionarProdutoFiscalSelect
             endPointPath={'/produtos/cfop-interestadual'}
@@ -315,7 +355,7 @@ export const AdicionarProduto = () => {
             infoLabelText={FISCAL_INFO.CFOP_INTERESTADUAL}
             nome={'cfopInterestadual'}
             control={control}
-            disabled={!!produtoCriadoId}
+            disabled={isSubmitting}
           />
           <AdicionarProdutoFiscalSelect
             endPointPath={'/produtos/cst-icms'}
@@ -323,7 +363,7 @@ export const AdicionarProduto = () => {
             infoLabelText={FISCAL_INFO.CST_ICMS}
             nome={'cstIcms'}
             control={control}
-            disabled={!!produtoCriadoId}
+            disabled={isSubmitting}
           />
           <AdicionarProdutoFiscalSelect
             endPointPath={'/produtos/csosn'}
@@ -331,7 +371,7 @@ export const AdicionarProduto = () => {
             infoLabelText={FISCAL_INFO.CSOSN}
             nome={'csosn'}
             control={control}
-            disabled={!!produtoCriadoId}
+            disabled={isSubmitting}
           />
           <AdicionarProdutoFiscalSelect
             endPointPath={'/produtos/cst-pis'}
@@ -339,7 +379,7 @@ export const AdicionarProduto = () => {
             infoLabelText={FISCAL_INFO.CST_PIS}
             nome={'cstPis'}
             control={control}
-            disabled={!!produtoCriadoId}
+            disabled={isSubmitting}
           />
           <AdicionarProdutoFiscalSelect
             endPointPath={'/produtos/cst-cofins'}
@@ -347,35 +387,39 @@ export const AdicionarProduto = () => {
             infoLabelText={FISCAL_INFO.CST_COFINS}
             nome={'cstCofins'}
             control={control}
-            disabled={!!produtoCriadoId}
+            disabled={isSubmitting}
           />
         </div>
 
-        <CardHeader>
+        <CardHeader className={'p-0'}>
           <CardTitle>Alíquotas</CardTitle>
         </CardHeader>
 
-        <div className={'grid grid-cols-[repeat(3, 1fr)] gap-4 items-start'}>
+        <div
+          className={
+            'grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3'
+          }
+        >
           <AdicionarProdutoAliquotaField
             nome={'aliquotaIcms'}
             label={'ICMS'}
             infoLabelText={FISCAL_INFO.ICMS}
             control={control}
-            disabled={!!produtoCriadoId}
+            disabled={isSubmitting}
           />
           <AdicionarProdutoAliquotaField
             nome={'aliquotaPis'}
             label={'PIS'}
             infoLabelText={FISCAL_INFO.PIS}
             control={control}
-            disabled={!!produtoCriadoId}
+            disabled={isSubmitting}
           />
           <AdicionarProdutoAliquotaField
             nome={'aliquotaCofins'}
             label={'COFINS'}
             infoLabelText={FISCAL_INFO.COFINS}
             control={control}
-            disabled={!!produtoCriadoId}
+            disabled={isSubmitting}
           />
           <AdicionarProdutoAliquotaField
             nome={'aliquotaIpi'}
@@ -393,108 +437,39 @@ export const AdicionarProduto = () => {
               </a>
             }
             control={control}
-            disabled={!!produtoCriadoId}
+            disabled={isSubmitting}
           />
           <AdicionarProdutoAliquotaField
             nome={'aliquotaFcp'}
             label={'FCP'}
             infoLabelText={FISCAL_INFO.FCP}
             control={control}
-            disabled={!!produtoCriadoId}
+            disabled={isSubmitting}
           />
           <AdicionarProdutoAliquotaField
             nome={'ivaSt'}
             label={'IVA-ST'}
             infoLabelText={FISCAL_INFO.IVA_ST}
             control={control}
-            disabled={!!produtoCriadoId}
+            disabled={isSubmitting}
           />
         </div>
       </Card>
-      <div
-        className={
-          'flex justify-end gap-3 mt-4 p-4 border-t border-t-solid border-t-neutral-200'
-        }
-      >
+      <div className={'flex justify-end gap-3 border-t border-neutral-200 p-4'}>
         <Button
           type={'reset'}
           variant={'secondary'}
           onClick={() => reset()}
-          disabled={!!produtoCriadoId}
+          disabled={isSubmitting}
         >
           <X />
           Cancelar
         </Button>
-        <Button
-          type={'submit'}
-          variant={'default'}
-          disabled={!!produtoCriadoId}
-        >
+        <Button type={'submit'} variant={'default'} disabled={isSubmitting}>
           <SaveCheck />
-          Adicionar Produto
+          {isSubmitting ? 'Salvando...' : 'Adicionar Produto'}
         </Button>
       </div>
-
-      {produtoCriadoId && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Localização</CardTitle>
-            <CardAction>
-              <Button
-                aria-label={'Adicionar Localização'}
-                onClick={() => {
-                  setIsEstoqueDialogOpen(true);
-                  atualizarEstoques();
-                }}
-              >
-                <Plus />
-                Adicionar Localização
-              </Button>
-              <Button
-                aria-label={'Recarregar Localizações'}
-                onClick={() => atualizarEstoques()}
-              >
-                <RotateCcw />
-              </Button>
-            </CardAction>
-          </CardHeader>
-          <div className={'flex flex-col justify-between'}>
-            {estoques?.length === 0 ? (
-              <Label>
-                Nenhum produto em estoque encontrado, cadastre a partir de
-                "Adicionar Localização" ou atualize através do botão recarregar.
-              </Label>
-            ) : (
-              estoques?.map((e) => (
-                <div
-                  key={e.id}
-                  className={
-                    'flex justify-between p-2 border-b-solid border-b-neutral-100'
-                  }
-                >
-                  <Label>
-                    Localização:
-                    {localizacaoMap[e.localizacaoId] || 'Carregando...'}
-                  </Label>
-                  <Label>Quantidade: {e.quantidade}</Label>
-                  <Label>Criado por: {e.criadoPor}</Label>
-                  <Label>Data da criação: {formatDate(e.dataCriacao)}</Label>
-                  <Label>Ativo: {e.ativo ? 'SIM' : 'NÃO'}</Label>
-                </div>
-              ))
-            )}
-          </div>
-          <EstoqueDialog
-            produtoCriadoId={produtoCriadoId}
-            isOpen={isEstoqueDialogOpen}
-            onClose={() => {
-              setIsEstoqueDialogOpen(false);
-              atualizarEstoques();
-            }}
-            updateEstoquesTrigger={atualizarEstoques}
-          />
-        </Card>
-      )}
     </form>
   );
 };
